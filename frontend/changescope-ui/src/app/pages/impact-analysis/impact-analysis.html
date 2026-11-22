@@ -1,0 +1,463 @@
+<div class="analysis-page">
+
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">DEVELOPER INTELLIGENCE</span>
+      <h1>Impact Analysis</h1>
+      <p>Understand what could be affected before changing your code.</p>
+    </div>
+
+    <div class="heading-icon">⌘</div>
+  </div>
+
+  <!-- Impact Analysis Form -->
+  <section class="analysis-card">
+
+    <div class="card-heading">
+      <div>
+        <h2>Analyze a code change</h2>
+        <p>Select a repository and specify the file you plan to modify.</p>
+      </div>
+      <span class="beta-label">STATIC ANALYSIS</span>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="project">Repository</label>
+
+        <select
+          id="project"
+          [(ngModel)]="selectedProjectId"
+          [disabled]="loadingProjects || analyzing || graphLoading">
+
+          <option value="" disabled>Select a repository</option>
+
+          @for (project of projects; track project.id) {
+            <option [value]="project.id">
+              {{ project.name }} — {{ project.language }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filePath">File path</label>
+
+        <input
+          id="filePath"
+          type="text"
+          [(ngModel)]="filePath"
+          [disabled]="analyzing"
+          placeholder="e.g. src/app/services/project.service.ts" />
+
+        <span class="input-hint">
+          Enter the path relative to the repository root.
+        </span>
+      </div>
+
+    </div>
+
+    <div class="form-footer">
+      <span class="helper-text">
+        <span class="status-indicator"></span>
+        Analysis uses detected source-code dependencies.
+      </span>
+
+      <button
+        class="analyze-button"
+        (click)="analyzeImpact()"
+        [disabled]="analyzing || loadingProjects || projects.length === 0">
+
+        @if (analyzing) {
+          <span class="spinner"></span>
+          Analyzing...
+        } @else {
+          <span>Analyze Impact</span>
+          <span>→</span>
+        }
+
+      </button>
+    </div>
+
+    @if (loadingProjects) {
+      <div class="info-message">
+        Loading registered repositories...
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="error-message">
+        <span>!</span>
+        {{ errorMessage }}
+      </div>
+    }
+
+  </section>
+
+  <!-- Dependency Graph -->
+  <section class="graph-section">
+
+    <div class="graph-header">
+      <div>
+        <span class="eyebrow">CODE RELATIONSHIPS</span>
+        <h2>Dependency Graph</h2>
+        <p>Explore how files in your repository are connected.</p>
+      </div>
+
+      <button
+        class="graph-button"
+        (click)="loadDependencyGraph()"
+        [disabled]="!selectedProjectId || graphLoading || loadingProjects">
+
+        @if (graphLoading) {
+          <span class="spinner"></span>
+          Loading Graph...
+        } @else {
+          <span>↗</span>
+          {{ graphVisible ? 'Refresh Graph' : 'Load Dependency Graph' }}
+        }
+
+      </button>
+    </div>
+
+    @if (graphErrorMessage) {
+      <div class="error-message">
+        {{ graphErrorMessage }}
+      </div>
+    }
+
+    @if (graphLoading) {
+      <div class="graph-placeholder">
+        <span class="spinner"></span>
+        <p>Building dependency visualization...</p>
+      </div>
+    }
+
+    @if (!graphVisible && !graphLoading) {
+      <div class="graph-placeholder">
+        <div class="graph-placeholder-icon">⌘</div>
+        <h3>Explore your codebase</h3>
+        <p>
+          Load the dependency graph to see source files and
+          their import relationships.
+        </p>
+      </div>
+    }
+
+    @if (graphVisible && !graphLoading && graphResult; as graph) {
+
+      @if (graph.nodes.length === 0) {
+        <div class="graph-placeholder">
+          <h3>No source files found</h3>
+          <p>There are no nodes available for visualization.</p>
+        </div>
+      } @else {
+
+        <div class="graph-summary">
+          <div>
+            <strong>{{ graph.totalNodes }}</strong>
+            <span>Files</span>
+          </div>
+
+          <div>
+            <strong>{{ graph.totalEdges }}</strong>
+            <span>Connections</span>
+          </div>
+
+          @if (impactResult) {
+            <div>
+              <strong>{{ impactResult.totalAffectedFiles }}</strong>
+              <span>Affected files</span>
+            </div>
+          }
+        </div>
+
+        <div class="graph-legend">
+          <span>
+            <i class="legend-node normal-legend"></i>
+            Source file
+          </span>
+
+          <span>
+            <i class="legend-node changed-legend"></i>
+            Changed file
+          </span>
+
+          <span>
+            <i class="legend-node affected-legend"></i>
+            Affected file
+          </span>
+
+          <span>
+            <i class="legend-line"></i>
+            Import relationship
+          </span>
+        </div>
+
+        <div class="graph-canvas">
+          <svg
+            viewBox="0 0 1200 850"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="Interactive source code dependency graph">
+
+            <defs>
+              <marker
+                id="graph-arrow"
+                markerWidth="8"
+                markerHeight="8"
+                refX="6"
+                refY="3"
+                orient="auto">
+                <path
+                  d="M0,0 L0,6 L6,3 z"
+                  fill="#64748b">
+                </path>
+              </marker>
+            </defs>
+
+            <!-- Dependency connections -->
+            @for (edge of graphEdges; track $index) {
+              <line
+                [attr.x1]="edge.x1"
+                [attr.y1]="edge.y1"
+                [attr.x2]="edge.x2"
+                [attr.y2]="edge.y2"
+                class="graph-edge"
+                marker-end="url(#graph-arrow)">
+              </line>
+            }
+
+            <!-- File nodes -->
+            @for (node of graphNodes; track node.id) {
+
+              <g
+                class="graph-node"
+                [class.selected-node]="selectedNodeId === node.id"
+                [class.changed-node]="isChangedFile(node.id)"
+                [class.affected-node]="isAffectedFile(node.id)"
+                (click)="selectGraphNode(node.id)"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'Select file ' + node.id"
+                [attr.transform]="'translate(' + node.x + ',' + node.y + ')'">
+
+                <circle
+                  class="node-circle"
+                  r="25">
+                </circle>
+
+                <text
+                  class="node-label"
+                  text-anchor="middle"
+                  y="43">
+                  {{ node.label.length > 19
+                    ? node.label.substring(0, 17) + '...'
+                    : node.label }}
+                </text>
+
+                <title>{{ node.id }}</title>
+              </g>
+
+            }
+
+          </svg>
+        </div>
+
+        <!-- Selected file details -->
+        @if (selectedGraphNode; as selected) {
+
+          <div class="node-details">
+
+            <div class="node-details-header">
+              <div>
+                <span class="eyebrow">SELECTED SOURCE FILE</span>
+                <h3>{{ selected.label }}</h3>
+                <p>{{ selected.id }}</p>
+              </div>
+
+              @if (isChangedFile(selected.id)) {
+                <span class="impact-badge direct-badge">CHANGED FILE</span>
+              } @else if (isAffectedFile(selected.id)) {
+                <span class="impact-badge indirect-badge">AFFECTED</span>
+              }
+            </div>
+
+            <div class="dependency-details-grid">
+
+              <div class="dependency-detail">
+                <h4>Depends on (outgoing)</h4>
+                @if (selectedNodeOutgoing.length > 0) {
+                  @for (dependency of selectedNodeOutgoing; track dependency) {
+                    <div class="dependency-item">
+                      <span class="dependency-arrow">→</span>
+                      {{ dependency }}
+                    </div>
+                  }
+                } @else {
+                  <p class="no-dependencies">No outgoing dependencies detected.</p>
+                }
+              </div>
+
+              <div class="dependency-detail">
+                <h4>Used by (incoming)</h4>
+                @if (selectedNodeIncoming.length > 0) {
+                  @for (dependency of selectedNodeIncoming; track dependency) {
+                    <div class="dependency-item">
+                      <span class="dependency-arrow">←</span>
+                      {{ dependency }}
+                    </div>
+                  }
+                } @else {
+                  <p class="no-dependencies">No incoming dependencies detected.</p>
+                }
+              </div>
+
+            </div>
+          </div>
+        }
+
+      }
+
+    }
+
+  </section>
+
+  <!-- Impact Analysis Results -->
+  @if (impactResult; as result) {
+
+    <section class="results-section">
+
+      <div class="results-heading">
+        <div>
+          <span class="eyebrow">ANALYSIS RESULTS</span>
+          <h2>Impact Overview</h2>
+          <p>
+            Results for
+            <strong>{{ result.changedFile }}</strong>
+          </p>
+        </div>
+
+        <div class="total-count">
+          <strong>{{ result.totalAffectedFiles }}</strong>
+          <span>Affected files</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <span class="stat-label">Total affected files</span>
+          <strong>{{ result.totalAffectedFiles }}</strong>
+          <span class="stat-description">Across all dependency levels</span>
+        </div>
+
+        <div class="stat-card direct-stat">
+          <span class="stat-label">Direct dependencies</span>
+          <strong>{{ directAffectedFiles.length }}</strong>
+          <span class="stat-description">Directly importing the changed file</span>
+        </div>
+
+        <div class="stat-card indirect-stat">
+          <span class="stat-label">Indirect dependencies</span>
+          <strong>{{ indirectAffectedFiles.length }}</strong>
+          <span class="stat-description">Connected through other files</span>
+        </div>
+
+      </div>
+
+      @if (result.totalAffectedFiles === 0) {
+        <div class="empty-results">
+          <div class="empty-icon">✓</div>
+          <h3>No dependent files detected</h3>
+          <p>No affected files were found in the detected dependency graph.</p>
+        </div>
+      }
+
+      @if (directAffectedFiles.length > 0) {
+        <div class="file-section">
+          <div class="section-heading">
+            <div>
+              <span class="impact-dot direct-dot"></span>
+              <h3>Directly affected files</h3>
+            </div>
+            <span class="file-count">{{ directAffectedFiles.length }} files</span>
+          </div>
+
+          <div class="file-list">
+
+            @for (file of directAffectedFiles; track file.filePath) {
+              <div class="file-row">
+                <div class="file-icon">TS</div>
+
+                <div class="file-details">
+                  <strong>{{ file.filePath.split('/').pop() }}</strong>
+                  <span>{{ file.filePath }}</span>
+                </div>
+
+                <span class="impact-badge direct-badge">DIRECT</span>
+                <span class="depth-label">Depth {{ file.depth }}</span>
+              </div>
+            }
+
+          </div>
+        </div>
+      }
+
+      @if (indirectAffectedFiles.length > 0) {
+        <div class="file-section">
+          <div class="section-heading">
+            <div>
+              <span class="impact-dot indirect-dot"></span>
+              <h3>Indirectly affected files</h3>
+            </div>
+            <span class="file-count">{{ indirectAffectedFiles.length }} files</span>
+          </div>
+
+          <div class="file-list">
+
+            @for (file of indirectAffectedFiles; track file.filePath) {
+              <div class="file-row">
+                <div class="file-icon">TS</div>
+
+                <div class="file-details">
+                  <strong>{{ file.filePath.split('/').pop() }}</strong>
+                  <span>{{ file.filePath }}</span>
+                </div>
+
+                <span class="impact-badge indirect-badge">INDIRECT</span>
+                <span class="depth-label">Depth {{ file.depth }}</span>
+              </div>
+            }
+
+          </div>
+        </div>
+      }
+
+      <div class="methodology-note">
+        <strong>How to interpret these results</strong>
+        <p>
+          Direct files depend immediately on the changed file.
+          Indirect files depend on those direct files or subsequent
+          dependency levels. This analysis is based on detected imports,
+          not a guarantee that a code change will cause a failure.
+        </p>
+      </div>
+
+    </section>
+
+  } @else {
+
+    <section class="empty-state">
+      <div class="empty-state-icon">⌘</div>
+      <h2>Ready to analyze your code?</h2>
+      <p>
+        Select a repository, enter a source file path, and run
+        your first impact analysis.
+      </p>
+    </section>
+
+  }
+
+</div>

@@ -3,7 +3,8 @@ import { Routes } from '@angular/router';
 
 import { DashboardComponent } from './pages/dashboard/dashboard';
 import { ProjectsComponent } from './pages/projects/projects';
-
+import { ImpactAnalysisComponent } from './pages/impact-analysis/impact-analysis';
+import { PullRequestAnalysis } from './pages/pull-request-analysis/pull-request-analysis';
 export const routes: Routes = [
   {
     path: '',
@@ -20,8 +21,11 @@ export const routes: Routes = [
   },
   {
     path: 'analysis',
-    redirectTo: 'projects',
-    pathMatch: 'full'
+    component: ImpactAnalysisComponent
+  },
+  {
+    path: 'pull-request',
+    component: PullRequestAnalysis
   },
   {
     path: 'settings',
