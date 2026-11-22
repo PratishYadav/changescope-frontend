@@ -13,7 +13,8 @@ export class App {
   readonly navigationItems = [
     { label: 'Dashboard', icon: 'grid', route: '/dashboard' },
     { label: 'Projects', icon: 'folder', route: '/projects' },
-    { label: 'Impact Analysis', icon: 'git-branch', route: '/analysis' }
+    { label: 'Impact Analysis', icon: 'git-branch', route: '/analysis' },
+    { label: 'Pull Request Analysis', icon: 'git-pull-request', route: '/pull-request' }
   ];
 
   readonly bottomNavigationItems = [

@@ -1,0 +1,1294 @@
+
+<div class="pr-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">CODE INTELLIGENCE</p>
+      <h1>Pull Request Analysis</h1>
+      <p class="subtitle">
+        Understand code changes before they impact your application.
+      </p>
+    </div>
+
+    <div class="github-label">
+      <span class="github-dot"></span>
+      GitHub Integration
+    </div>
+  </div>
+
+  <!-- Input Section -->
+  <section class="analysis-card">
+
+    <div class="section-heading">
+      <div>
+        <h2>Analyze a Pull Request</h2>
+        <p>Connect a GitHub Pull Request to analyze its changes.</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="project">Select Project</label>
+
+        <select
+          id="project"
+          [(ngModel)]="selectedProjectId"
+          [disabled]="projectsLoading || loading">
+
+          <option value="" disabled>Select a project</option>
+
+          <option
+            *ngFor="let project of projects"
+            [value]="project.id">
+            {{ project.name }}
+          </option>
+
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="prUrl">GitHub Pull Request URL</label>
+
+        <input
+          id="prUrl"
+          type="url"
+          [(ngModel)]="pullRequestUrl"
+          [disabled]="loading"
+          placeholder="https://github.com/owner/repository/pull/123"
+          (keyup.enter)="analyzePullRequest()">
+      </div>
+
+    </div>
+
+    <div class="form-footer">
+
+      <span class="input-hint">
+        <span class="hint-dot"></span>
+        Public GitHub repositories are currently supported.
+      </span>
+
+      <button
+        class="analyze-button"
+        type="button"
+        [disabled]="loading || projectsLoading || !projects.length"
+        (click)="analyzePullRequest()">
+
+        <span *ngIf="!loading">Analyze Pull Request</span>
+
+        <span *ngIf="loading" class="loading-content">
+          <span class="spinner"></span>
+          Analyzing...
+        </span>
+
+      </button>
+
+    </div>
+  </section>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="errorMessage">
+    <span class="error-icon">!</span>
+    {{ errorMessage }}
+  </div>
+
+  <!-- Empty State -->
+  <section
+    class="empty-state"
+    *ngIf="!result && !loading && !errorMessage">
+
+    <div class="empty-icon">⌘</div>
+
+    <h2>Ready to inspect your code?</h2>
+
+    <p>
+      Select a project, enter a GitHub Pull Request URL,
+      and start analyzing code changes.
+    </p>
+
+  </section>
+
+  <!-- Results -->
+  <div class="results-section" *ngIf="result as analysis">
+
+    <!-- PR Overview -->
+    <section class="pr-overview">
+
+      <div class="pr-title-row">
+
+        <div>
+          <p class="eyebrow">ANALYSIS RESULT</p>
+
+          <h2>{{ analysis.title }}</h2>
+
+          <p class="pr-author">
+            Opened by
+            <strong>{{ analysis.pullRequest.author }}</strong>
+          </p>
+        </div>
+
+        <span
+          class="state-badge"
+          [class.closed]="analysis.state !== 'open'">
+          {{ analysis.state }}
+        </span>
+
+      </div>
+
+      <div class="branch-info">
+        <span class="branch-name">
+          {{ analysis.pullRequest.baseBranch }}
+        </span>
+
+        <span class="branch-arrow">←</span>
+
+        <span class="branch-name">
+          {{ analysis.pullRequest.headBranch }}
+        </span>
+      </div>
+
+      <a
+        class="github-link"
+        [href]="analysis.pullRequestUrl"
+        target="_blank"
+        rel="noopener noreferrer">
+        View Pull Request on GitHub ↗
+      </a>
+
+    </section>
+
+    <!-- Overall Risk Dashboard -->
+    <section class="risk-dashboard">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">INTELLIGENT RISK ENGINE</p>
+          <h2>Overall Risk Assessment</h2>
+          <p>
+            Combined assessment of compatibility and dependency impact.
+          </p>
+        </div>
+      </div>
+
+      <div class="risk-main-card">
+
+        <div>
+          <span class="risk-label">OVERALL RISK</span>
+
+          <h2
+            class="risk-value"
+            [ngClass]="getRiskClass(analysis.riskAssessment.overallRisk)">
+            {{ getRiskLabel(analysis.riskAssessment.overallRisk) }}
+          </h2>
+
+          <p class="risk-explanation">
+            {{ analysis.riskAssessment.explanation }}
+          </p>
+        </div>
+
+        <div
+          class="risk-indicator"
+          [ngClass]="getRiskClass(analysis.riskAssessment.overallRisk)">
+          <span>
+            {{ analysis.riskAssessment.overallRisk }}
+          </span>
+        </div>
+
+      </div>
+
+      <div class="risk-metrics-grid">
+
+        <div class="risk-metric-card">
+          <span class="metric-label">Compatibility Risk</span>
+
+          <strong
+            class="metric-value"
+            [ngClass]="getRiskClass(analysis.riskAssessment.compatibilityRisk)">
+            {{ getRiskLabel(analysis.riskAssessment.compatibilityRisk) }}
+          </strong>
+        </div>
+
+        <div class="risk-metric-card">
+          <span class="metric-label">Dependency Impact</span>
+
+          <strong
+            class="metric-value"
+            [ngClass]="getImpactClass(analysis.riskAssessment.dependencyImpactLevel)">
+            {{ getImpactLabel(analysis.riskAssessment.dependencyImpactLevel) }}
+          </strong>
+        </div>
+
+        <div class="risk-metric-card">
+          <span class="metric-label">Affected Files</span>
+
+          <strong class="metric-number">
+            {{ analysis.riskAssessment.totalAffectedFiles }}
+          </strong>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- PR Summary -->
+    <div class="summary-grid">
+
+      <div class="summary-card">
+        <span class="summary-label">Files Changed</span>
+        <strong>{{ analysis.pullRequest.totalFilesChanged }}</strong>
+        <span class="summary-description">Total changed files</span>
+      </div>
+
+      <div class="summary-card additions">
+        <span class="summary-label">Additions</span>
+        <strong>+{{ analysis.pullRequest.additions }}</strong>
+        <span class="summary-description">Lines added</span>
+      </div>
+
+      <div class="summary-card deletions">
+        <span class="summary-label">Deletions</span>
+        <strong>-{{ analysis.pullRequest.deletions }}</strong>
+        <span class="summary-description">Lines removed</span>
+      </div>
+
+    </div>
+
+    <!-- Compatibility Summary -->
+    <section class="compatibility-section">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">BACKWARD COMPATIBILITY</p>
+          <h2>Compatibility Analysis</h2>
+          <p>
+            Classification of detected code changes.
+          </p>
+        </div>
+      </div>
+
+      <div class="compatibility-summary-grid">
+
+        <div class="compatibility-stat breaking">
+          <span>Breaking Changes</span>
+          <strong>
+            {{ analysis.compatibility.breakingChanges }}
+          </strong>
+        </div>
+
+        <div class="compatibility-stat potentially-breaking">
+          <span>Potentially Breaking</span>
+          <strong>
+            {{ analysis.compatibility.potentiallyBreakingChanges }}
+          </strong>
+        </div>
+
+        <div class="compatibility-stat compatible">
+          <span>Backward Compatible</span>
+          <strong>
+            {{ analysis.compatibility.backwardCompatibleChanges }}
+          </strong>
+        </div>
+
+      </div>
+
+      <!-- File Compatibility -->
+      <div
+        class="compatibility-file-list"
+        *ngIf="analysis.compatibility.fileCompatibilities.length > 0">
+
+        <h3>File Compatibility Details</h3>
+
+        <div
+          class="compatibility-file-card"
+          *ngFor="
+            let file of analysis.compatibility.fileCompatibilities;
+            trackBy: trackByCompatibilityPath
+          ">
+
+          <div class="compatibility-file-header">
+
+            <strong>{{ file.filePath }}</strong>
+
+            <span
+              class="compatibility-badge"
+              [ngClass]="getCompatibilityClass(file.overallCompatibility)">
+              {{ getCompatibilityLabel(file.overallCompatibility) }}
+            </span>
+
+          </div>
+
+          <div
+            class="compatibility-change"
+            *ngFor="
+              let change of file.changes;
+              trackBy: trackByCompatibilityChange
+            ">
+
+            <div class="change-meta">
+              <span>{{ getChangeTypeLabel(change.changeType) }}</span>
+              <span>Line {{ change.lineNumber }}</span>
+            </div>
+
+            <code>{{ change.content }}</code>
+
+            <span
+              class="compatibility-badge"
+              [ngClass]="getCompatibilityClass(change.compatibility)">
+              {{ getCompatibilityLabel(change.compatibility) }}
+            </span>
+
+            <p>{{ change.explanation }}</p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        class="no-files"
+        *ngIf="analysis.compatibility.totalChangesAnalyzed === 0">
+
+        No code changes were available for compatibility analysis.
+
+      </div>
+
+    </section>
+
+    <!-- Dependency Impact Analysis -->
+    <section class="impact-section">
+
+      <div class="impact-heading">
+
+        <div>
+          <p class="eyebrow">DEPENDENCY INTELLIGENCE</p>
+          <h2>Impact Analysis</h2>
+          <p>
+            Understand which files may be affected by this Pull Request.
+          </p>
+        </div>
+
+        <span class="analysis-status">
+          Analysis Complete
+        </span>
+
+      </div>
+
+      <!-- Impact Summary -->
+      <div class="impact-summary">
+
+        <div class="impact-stat">
+          <span>Total Changed Files</span>
+          <strong>
+            {{ analysis.dependencyImpact.totalFilesChanged }}
+          </strong>
+        </div>
+
+        <div class="impact-stat">
+          <span>Unique Affected Files</span>
+          <strong>
+            {{ analysis.dependencyImpact.totalAffectedFiles }}
+          </strong>
+        </div>
+
+        <div class="impact-stat">
+          <span>Lines Added</span>
+          <strong class="added-text">
+            +{{ analysis.dependencyImpact.additions }}
+          </strong>
+        </div>
+
+        <div class="impact-stat">
+          <span>Lines Deleted</span>
+          <strong class="deleted-text">
+            -{{ analysis.dependencyImpact.deletions }}
+          </strong>
+        </div>
+
+      </div>
+
+      <!-- File Impact Details -->
+      <div class="file-impact-list">
+
+        <h3>File-level Impact</h3>
+
+        <div
+          class="impact-file-card"
+          *ngFor="
+            let file of analysis.dependencyImpact.fileImpacts;
+            trackBy: trackByImpactPath
+          ">
+
+          <div class="impact-file-header">
+
+            <div class="impact-file-info">
+
+              <strong>{{ file.filePath }}</strong>
+
+              <span class="impact-file-meta">
+                {{ getFileStatusLabel(file.status) }}
+                · {{ file.totalAffectedFiles }} affected files
+              </span>
+
+            </div>
+
+            <span
+              class="impact-badge"
+              [ngClass]="getImpactClass(file.impactLevel)">
+              {{ getImpactLabel(file.impactLevel) }}
+            </span>
+
+          </div>
+
+          <!-- Visual Dependency Impact Map -->
+<div
+  class="dependency-map"
+  *ngIf="file.affectedFiles.length > 0">
+
+  <div class="dependency-map-heading">
+    <h3>Dependency Impact Map</h3>
+    <span>{{ file.affectedFiles.length }} affected files</span>
+  </div>
+
+  <!-- Changed file -->
+  <div class="dependency-map-root">
+    <span class="graph-node-label">CHANGED FILE</span>
+    <strong>{{ file.filePath }}</strong>
+  </div>
+
+  <!-- Affected files -->
+  <div class="dependency-map-children">
+
+    <div
+      class="dependency-map-node"
+      *ngFor="let affected of file.affectedFiles">
+
+      <button
+        type="button"
+        class="graph-node"
+        [class.selected]="selectedGraphNode?.filePath === affected.filePath"
+        (click)="selectGraphNode(affected)">
+
+        <span
+          class="graph-node-depth"
+          [ngClass]="getImpactClass(affected.impactLevel)">
+
+          {{ affected.depth === 1 ? 'DIRECT' : 'INDIRECT' }}
+          · DEPTH {{ affected.depth }}
+
+        </span>
+
+        <strong>{{ affected.filePath }}</strong>
+
+        <span class="graph-node-impact">
+          {{ getImpactLabel(affected.impactLevel) }}
+        </span>
+
+      </button>
+
+    </div>
+
+  </div>
+
+    <!-- Selected node details -->
+    <div
+        class="graph-node-details"
+        *ngIf="selectedGraphNode">
+
+        <span class="graph-node-label">SELECTED DEPENDENCY</span>
+
+        <strong>{{ selectedGraphNode.filePath }}</strong>
+
+        <p>
+        Dependency depth: {{ selectedGraphNode.depth }}
+        · {{ getImpactLabel(selectedGraphNode.impactLevel) }}
+        </p>
+
+    </div>
+
+    </div>
+
+          <!-- No Dependencies -->
+          <div
+            class="no-affected-files"
+            *ngIf="file.affectedFiles.length === 0">
+
+            <span *ngIf="file.impactLevel === 'NEW_FILE'">
+              New file — dependency analysis is not yet available.
+            </span>
+
+            <span *ngIf="file.impactLevel === 'NOT_ANALYZED'">
+              This file could not be analyzed against the current repository graph.
+            </span>
+
+            <span
+              *ngIf="
+                file.impactLevel === 'LOW' ||
+                file.impactLevel === 'MEDIUM' ||
+                file.impactLevel === 'HIGH'
+              ">
+              No dependent files were found.
+            </span>
+
+          </div>
+
+        </div>
+
+        <div
+          class="no-files"
+          *ngIf="analysis.dependencyImpact.fileImpacts.length === 0">
+
+          No file impact details were returned.
+
+        </div>
+
+      </div>
+
+      <!-- ================================================== -->
+<!-- SYMBOL-LEVEL IMPACT ANALYSIS -->
+<!-- ================================================== -->
+
+<section class="symbol-impact-section">
+
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">CODE-LEVEL INTELLIGENCE</p>
+      <h2>Symbol-Level Impact Analysis</h2>
+      <p>
+        Trace changes from individual classes, interfaces, methods
+        and properties to the symbols that depend on them.
+      </p>
+    </div>
+
+    <span class="analysis-status" *ngIf="symbolImpactResult">
+      Symbol Analysis Complete
+    </span>
+  </div>
+
+  <!-- Loading -->
+  <div class="symbol-message" *ngIf="symbolImpactLoading">
+    <span class="spinner"></span>
+    Analyzing changed symbols and their dependencies...
+  </div>
+
+  <!-- Error -->
+  <div
+    class="symbol-message symbol-error"
+    *ngIf="symbolImpactError">
+    {{ symbolImpactError }}
+  </div>
+
+  <!-- Results -->
+  <ng-container *ngIf="symbolImpactResult as symbolResult">
+
+    <!-- Summary metrics -->
+    <div class="symbol-summary-grid">
+
+      <div class="symbol-summary-card">
+        <span>Files Analyzed</span>
+        <strong>{{ symbolResult.totalFilesAnalyzed }}</strong>
+      </div>
+
+      <div class="symbol-summary-card">
+        <span>Changed Symbols</span>
+        <strong>{{ symbolResult.totalMatchedSymbols }}</strong>
+      </div>
+
+      <div class="symbol-summary-card">
+        <span>Affected Symbols</span>
+        <strong>{{ totalAffectedSymbols }}</strong>
+      </div>
+
+      <div class="symbol-summary-card">
+        <span>Direct Dependencies</span>
+        <strong>{{ totalDirectSymbolDependencies }}</strong>
+      </div>
+
+      <div class="symbol-summary-card">
+        <span>Indirect Dependencies</span>
+        <strong>{{ totalIndirectSymbolDependencies }}</strong>
+      </div>
+
+    </div>
+
+    <!-- Snapshot information -->
+    <div class="symbol-snapshot-info">
+      <span>
+        Repository snapshot:
+        <strong>{{ symbolResult.repositorySnapshot }}</strong>
+      </span>
+
+      <span>
+        Changed lines:
+        <strong>{{ symbolResult.totalChangedLines }}</strong>
+      </span>
+
+      <span *ngIf="symbolResult.totalFilesWithoutPatch > 0">
+        Files without patches:
+        <strong>{{ symbolResult.totalFilesWithoutPatch }}</strong>
+      </span>
+    </div>
+
+    <!-- Changed files -->
+    <div class="symbol-file-list">
+
+      <h3>Changed Files and Symbols</h3>
+
+      <div
+        class="symbol-file-card"
+        *ngFor="let file of symbolResult.files">
+
+        <div class="symbol-file-header">
+
+          <div>
+            <strong>{{ file.filePath }}</strong>
+
+            <div class="symbol-file-meta">
+              <span>{{ getFileStatusLabel(file.status) }}</span>
+              <span>+{{ file.addedLines }}</span>
+              <span>-{{ file.deletedLines }}</span>
+              <span>{{ file.matchedSymbols }} matched symbols</span>
+            </div>
+          </div>
+
+          <span class="symbol-file-status">
+            {{ file.patchAvailable ? 'Patch available' : 'No patch' }}
+          </span>
+
+        </div>
+
+        <!-- Changed symbols -->
+        <div
+          class="changed-symbol-card"
+          *ngFor="let symbol of file.symbols">
+
+          <button
+            type="button"
+            class="changed-symbol-header"
+            (click)="toggleSymbol(symbol.id)">
+
+            <div class="symbol-title">
+
+              <span
+                class="symbol-kind"
+                [ngClass]="getSymbolChangeClass(symbol.kind)">
+                {{ symbol.kind }}
+              </span>
+
+              <strong>{{ symbol.qualifiedName || symbol.name }}</strong>
+
+              <span
+                class="symbol-change-badge"
+                [ngClass]="getSymbolChangeClass(
+                  getAuthoritativeSymbolChangeType(file.filePath, symbol)
+                )">
+                {{ getAuthoritativeSymbolChangeType(file.filePath, symbol) }}
+              </span>
+
+            </div>
+
+            <div class="symbol-header-meta">
+              <span>Lines {{ symbol.startLine }}–{{ symbol.endLine }}</span>
+              <span>{{ symbol.affectedSymbols.length }} affected</span>
+              <span class="expand-icon">
+                {{ isSymbolExpanded(symbol.id) ? '−' : '+' }}
+              </span>
+            </div>
+
+          </button>
+
+          <!-- Expanded changed symbol -->
+          <div
+            class="changed-symbol-details"
+            *ngIf="isSymbolExpanded(symbol.id)">
+
+            <div class="symbol-detail-grid">
+
+              <div>
+                <span>Mapping Confidence</span>
+                <strong
+                  class="confidence-badge"
+                  [ngClass]="getConfidenceClass(symbol.mappingConfidence)">
+                  {{ symbol.mappingConfidence }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Direct Dependencies</span>
+                <strong>{{ symbol.directDependencies }}</strong>
+              </div>
+
+              <div>
+                <span>Indirect Dependencies</span>
+                <strong>{{ symbol.indirectDependencies }}</strong>
+              </div>
+
+            </div>
+
+            <div class="matched-lines" *ngIf="symbol.matchedLines.length">
+              <span>Matched changed lines:</span>
+              <span
+                class="line-chip"
+                *ngFor="let line of symbol.matchedLines">
+                {{ line }}
+              </span>
+            </div>
+
+            <!-- Affected symbols -->
+            <div class="affected-symbol-list">
+
+              <h4>Affected Symbols</h4>
+
+              <div
+                class="no-symbols"
+                *ngIf="symbol.affectedSymbols.length === 0">
+                No affected symbols were identified for this change.
+              </div>
+
+              <div
+                class="affected-symbol-card"
+                *ngFor="let affected of symbol.affectedSymbols">
+
+                <button
+                  type="button"
+                  class="affected-symbol-header"
+                  (click)="toggleAffectedSymbol(affected.id)">
+
+                  <div>
+                    <strong>
+                      {{ affected.qualifiedName || affected.name }}
+                    </strong>
+
+                    <span class="affected-symbol-meta">
+                      {{ affected.kind }} · {{ affected.filePath }}
+                    </span>
+                  </div>
+
+                  <div class="affected-symbol-badges">
+
+                    <span
+                      class="impact-badge"
+                      [ngClass]="getImpactClass(affected.impactType)">
+                      {{ affected.impactType }}
+                    </span>
+
+                    <span
+                      class="confidence-badge"
+                      [ngClass]="getConfidenceClass(affected.confidence)">
+                      {{ affected.confidence }}
+                    </span>
+
+                    <span class="expand-icon">
+                      {{ isAffectedSymbolExpanded(affected.id) ? '−' : '+' }}
+                    </span>
+
+                  </div>
+
+                </button>
+
+                <!-- Expanded affected symbol -->
+                <div
+                  class="affected-symbol-details"
+                  *ngIf="isAffectedSymbolExpanded(affected.id)">
+
+                  <div class="affected-symbol-facts">
+                    <span>
+                      Declaration line:
+                      <strong>{{ affected.declarationLine }}</strong>
+                    </span>
+
+                    <span>
+                      Impact depth:
+                      <strong>{{ affected.impactDepth }}</strong>
+                    </span>
+
+                    <span>
+                      Relationship:
+                      <strong>{{ affected.relationship }}</strong>
+                    </span>
+                  </div>
+
+                  <div class="symbol-explanation">
+                    <h5>Why is this symbol affected?</h5>
+                    <p>{{ affected.explanation }}</p>
+                  </div>
+
+                  <div class="symbol-recommendation">
+                    <h5>Recommended Action</h5>
+                    <p>{{ affected.recommendedAction }}</p>
+                  </div>
+
+                  <!-- Dependency path -->
+                  <div
+                    class="dependency-path-section"
+                    *ngIf="affected.dependencyPath.length > 0">
+
+                    <h5>Dependency Path</h5>
+
+                    <div class="dependency-path-list">
+
+                      <div
+                        class="dependency-path-step"
+                        *ngFor="
+                          let step of affected.dependencyPath;
+                          let i = index
+                        ">
+
+                        <div class="path-step-number">
+                          {{ i + 1 }}
+                        </div>
+
+                        <div class="path-step-content">
+
+                          <strong>{{ step.fromSymbol }}</strong>
+
+                          <span class="path-file">
+                            {{ step.fromFilePath }}
+                          </span>
+
+                          <span class="path-relationship">
+                            {{ step.relationship }}
+                            · {{ step.referenceKind }}
+                          </span>
+
+                          <span class="path-arrow">↓</span>
+
+                          <strong>{{ step.toSymbol }}</strong>
+
+                          <span class="path-file">
+                            {{ step.toFilePath }}
+                          </span>
+
+                          <span class="path-reference">
+                            Reference:
+                            {{ step.referenceFile }}:{{ step.referenceLine }}
+                          </span>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  <!-- Reference locations -->
+                  <div
+                    class="symbol-references"
+                    *ngIf="affected.references.length > 0">
+
+                    <h5>Reference Locations</h5>
+
+                    <div
+                      class="symbol-reference-row"
+                      *ngFor="let reference of affected.references">
+
+                      <span>{{ reference.kind }}</span>
+                      <code>{{ reference.sourceFile }}</code>
+                      <span>Line {{ reference.line }}</span>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- No matched symbols -->
+        <div
+          class="no-symbols"
+          *ngIf="file.symbols.length === 0">
+          No changed symbols could be mapped in this file.
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- No files -->
+    <div
+      class="no-symbols"
+      *ngIf="symbolResult.files.length === 0">
+      No symbol-level file results were returned.
+    </div>
+
+  </ng-container>
+
+  <!-- Not loaded yet -->
+  <div
+    class="symbol-message"
+    *ngIf="
+      !symbolImpactLoading &&
+      !symbolImpactError &&
+      !symbolImpactResult
+    ">
+    Symbol-level analysis has not returned a result yet.
+  </div>
+
+</section>
+
+      <!-- Actual Repository Dependency Graph -->
+<div class="repository-graph-section">
+
+  <div class="repository-graph-heading">
+    <div>
+      <p class="eyebrow">REPOSITORY INTELLIGENCE</p>
+      <h3>Actual Dependency Graph</h3>
+      <p>Real file-to-file relationships detected in your repository.</p>
+    </div>
+
+    <button
+      type="button"
+      class="graph-refresh-button"
+      [disabled]="graphLoading"
+      (click)="loadDependencyGraph()">
+      {{ graphLoading ? 'Loading...' : 'Refresh Graph' }}
+    </button>
+  </div>
+
+  <!-- Graph statistics -->
+  <div class="graph-statistics" *ngIf="!graphLoading && !graphError">
+    <div class="graph-stat">
+      <span>Nodes</span>
+      <strong>{{ dependencyGraph.length }}</strong>
+    </div>
+
+    <div class="graph-stat">
+      <span>Connections</span>
+      <strong>{{ dependencyEdges.length }}</strong>
+    </div>
+
+    <div class="graph-stat">
+      <span>Changed Nodes</span>
+      <strong>
+        {{ changedGraphNodeCount }}
+      </strong>
+    </div>
+
+    <div class="graph-stat">
+      <span>Affected Nodes</span>
+      <strong>
+        {{ affectedGraphNodeCount }}
+      </strong>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="graph-legend">
+    <span><i class="legend-dot changed"></i> Changed file</span>
+    <span><i class="legend-dot affected"></i> Affected file</span>
+    <span><i class="legend-dot normal"></i> Other file</span>
+  </div>
+
+  <!-- Loading -->
+  <div class="graph-message" *ngIf="graphLoading">
+    Loading repository dependency graph...
+  </div>
+
+  <!-- Error -->
+  <div class="graph-message graph-error" *ngIf="graphError">
+    {{ graphError }}
+  </div>
+
+  <!-- Empty graph -->
+  <div
+    class="graph-message"
+    *ngIf="
+      !graphLoading &&
+      !graphError &&
+      dependencyGraph.length === 0
+    ">
+    No dependency nodes were found. Make sure the repository has been scanned
+    and its dependencies have been extracted.
+  </div>
+
+  <!-- Interactive SVG dependency graph -->
+  <div
+    class="dependency-graph-workspace"
+    *ngIf="!graphLoading && !graphError && dependencyGraph.length > 0">
+
+    <div class="dependency-graph-toolbar">
+      <div class="graph-toolbar-copy">
+        <strong>Repository relationship map</strong>
+        <span>Follow arrows from an importing file to the file it imports.</span>
+      </div>
+
+      <div class="graph-zoom-controls" aria-label="Graph view controls">
+        <button type="button" (click)="zoomGraphOut()" [disabled]="graphZoom <= 0.6" aria-label="Zoom out">−</button>
+        <span>{{ (graphZoom * 100) | number:'1.0-0' }}%</span>
+        <button type="button" (click)="zoomGraphIn()" [disabled]="graphZoom >= 1.8" aria-label="Zoom in">+</button>
+        <button type="button" class="graph-fit-button" (click)="fitGraphToView()">Fit</button>
+      </div>
+    </div>
+
+    <div class="dependency-graph-viewport" tabindex="0" aria-label="Scrollable repository dependency graph">
+      <svg
+        class="dependency-graph-svg"
+        [attr.width]="graphCanvasWidth * graphZoom"
+        [attr.height]="graphCanvasHeight * graphZoom"
+        [attr.viewBox]="'0 0 ' + graphCanvasWidth + ' ' + graphCanvasHeight"
+        role="img"
+        aria-label="Directed graph showing repository file import relationships">
+
+        <defs>
+          <marker id="dependency-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+            <path d="M 0 0 L 10 5 L 0 10 z" class="dependency-arrow-head"></path>
+          </marker>
+        </defs>
+
+        <g class="dependency-graph-edges">
+          <path
+            *ngFor="let edge of positionedGraphEdges"
+            class="dependency-graph-edge"
+            [ngClass]="getGraphEdgeClass(edge)"
+            [attr.d]="edge.path"
+            marker-end="url(#dependency-arrow)">
+            <title>{{ edge.source }} → {{ edge.target }} ({{ edge.type }})</title>
+          </path>
+        </g>
+
+        <g class="dependency-graph-nodes">
+          <g
+            *ngFor="let item of positionedGraphNodes; trackBy: trackByPositionedNode"
+            class="dependency-svg-node"
+            [ngClass]="getGraphNodeClass(item.node)"
+            [class.selected]="selectedDependencyNode?.id === item.node.id"
+            [attr.transform]="'translate(' + item.x + ',' + item.y + ')'"
+            role="button"
+            tabindex="0"
+            (click)="selectDependencyNode(item.node)"
+            (keydown.enter)="selectDependencyNode(item.node)"
+            (keydown.space)="selectDependencyNode(item.node)">
+
+            <title>{{ item.node.id }}</title>
+            <rect x="-94" y="-31" width="188" height="62" rx="12"></rect>
+            <text class="svg-node-type" x="0" y="-9" text-anchor="middle">{{ item.node.type }}</text>
+            <text class="svg-node-label" x="0" y="9" text-anchor="middle">{{ item.node.label }}</text>
+            <text class="svg-node-path" x="0" y="23" text-anchor="middle">{{ item.node.id }}</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <p class="graph-pan-hint">Tip: scroll horizontally or vertically to pan around larger repositories. Select any node to inspect its status.</p>
+  </div>
+
+  <!-- Selected node details -->
+  <div class="selected-graph-node" *ngIf="selectedDependencyNode">
+    <span class="graph-node-type">SELECTED NODE</span>
+
+    <h4>{{ selectedDependencyNode.label }}</h4>
+
+    <p>{{ selectedDependencyNode.id }}</p>
+
+    <div class="selected-node-status">
+      <span
+        class="legend-dot"
+        [ngClass]="getGraphNodeClass(selectedDependencyNode)">
+      </span>
+
+      <strong>
+        {{ getGraphNodeClass(selectedDependencyNode) | titlecase }}
+      </strong>
+    </div>
+
+    <button
+      type="button"
+      class="clear-selection-button"
+      (click)="selectedDependencyNode = null">
+      Clear selection
+    </button>
+  </div>
+
+  <p class="graph-disclaimer">
+    Connections represent the source and target relationships returned by
+    the backend dependency graph.
+  </p>
+
+</div>
+
+    </section>
+
+    <!-- Code Change Analysis -->
+    <section class="code-changes-section">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CODE INTELLIGENCE</p>
+          <h2>Detected Code Changes</h2>
+          <p>
+            Added and removed code lines extracted from the Pull Request.
+          </p>
+        </div>
+      </div>
+
+      <div class="code-change-summary">
+
+        <div class="code-change-stat">
+          <span>Files Analyzed</span>
+          <strong>
+            {{ analysis.codeChanges.totalFilesAnalyzed }}
+          </strong>
+        </div>
+
+        <div class="code-change-stat">
+          <span>Changes Detected</span>
+          <strong>
+            {{ analysis.codeChanges.totalChangesDetected }}
+          </strong>
+        </div>
+
+      </div>
+
+      <div
+        class="code-change-file"
+        *ngFor="
+          let file of analysis.codeChanges.fileChanges;
+          trackBy: trackByChangePath
+        ">
+
+        <div class="code-change-file-header">
+          <strong>{{ file.filePath }}</strong>
+
+          <div class="file-meta">
+            <span>{{ getFileStatusLabel(file.status) }}</span>
+            <span class="added-text">+{{ file.additions }}</span>
+            <span class="deleted-text">-{{ file.deletions }}</span>
+          </div>
+        </div>
+
+        <div
+          class="code-change-item"
+          *ngFor="let change of file.changes">
+
+          <div class="change-meta">
+
+            <span
+              class="change-type"
+              [ngClass]="getCompatibilityClass(change.changeType)">
+              {{ getChangeTypeLabel(change.changeType) }}
+            </span>
+
+            <span>Line {{ change.lineNumber }}</span>
+
+          </div>
+
+          <pre>{{ change.content }}</pre>
+
+        </div>
+
+        <div
+          class="no-files"
+          *ngIf="file.changes.length === 0">
+
+          No code changes could be extracted from this file's patch.
+
+        </div>
+
+      </div>
+
+      <div
+        class="no-files"
+        *ngIf="analysis.codeChanges.fileChanges.length === 0">
+
+        No code change details were returned.
+
+      </div>
+
+    </section>
+
+    <!-- Changed Files and GitHub Patches -->
+    <section class="files-section">
+
+      <div class="files-heading">
+
+        <div>
+          <h2>Changed Files</h2>
+          <p>Inspect individual file changes and original GitHub patches.</p>
+        </div>
+
+        <span class="file-count">
+          {{ analysis.pullRequest.changedFiles.length }} files
+        </span>
+
+      </div>
+
+      <div
+        class="file-card"
+        *ngFor="
+          let file of analysis.pullRequest.changedFiles;
+          trackBy: trackByFilePath
+        ">
+
+        <button
+          type="button"
+          class="file-header"
+          (click)="toggleFile(file.filePath)">
+
+          <div class="file-details">
+
+            <span class="file-icon">TS</span>
+
+            <div>
+              <strong>{{ file.filePath }}</strong>
+
+              <div class="file-meta">
+                <span>{{ getFileStatusLabel(file.status) }}</span>
+                <span class="added-text">+{{ file.additions }}</span>
+                <span class="deleted-text">-{{ file.deletions }}</span>
+              </div>
+
+            </div>
+
+          </div>
+
+          <span class="expand-icon">
+            {{ isFileExpanded(file.filePath) ? '−' : '+' }}
+          </span>
+
+        </button>
+
+        <!-- Original GitHub Patch -->
+        <div
+          class="patch-container"
+          *ngIf="isFileExpanded(file.filePath)">
+
+          <div class="patch-heading">
+            <span>GITHUB CODE DIFF</span>
+            <span>{{ file.changes }} changes</span>
+          </div>
+
+          <pre *ngIf="file.patch; else unavailablePatch">
+{{ file.patch }}</pre>
+
+          <ng-template #unavailablePatch>
+            <p class="no-patch">
+              GitHub did not provide a patch for this file.
+            </p>
+          </ng-template>
+
+        </div>
+
+      </div>
+
+      <div
+        class="no-files"
+        *ngIf="analysis.pullRequest.changedFiles.length === 0">
+
+        No changed files were returned by GitHub.
+
+      </div>
+
+    </section>
+
+  </div>
+
+</div>
